@@ -1,0 +1,78 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "Dein Ton. Genau der richtige Moment." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Dein Ton. Genau der richtige Moment." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your sound. The right moment." } }
+      }
+    },
+    "Wähle eine lokale Quelle. Ringtone Studio führt dich danach in drei klaren Schritten zum Export." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Wähle eine lokale Quelle. Ringtone Studio führt dich danach in drei klaren Schritten zum Export." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a local source. Ringtone Studio then guides you through three clear steps to export." } }
+      }
+    },
+    "Quelle wählen" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Quelle wählen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose source" } }
+      }
+    },
+    "Moment auswählen" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Moment auswählen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose moment" } }
+      }
+    },
+    "Vorschau & Export" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Vorschau & Export" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview & export" } }
+      }
+    },
+    "Schnelle Länge" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Schnelle Länge" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Quick length" } }
+      }
+    },
+    "Der Start bleibt erhalten. Das Ende verschiebt sich auf die gewählte Länge." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Der Start bleibt erhalten. Das Ende verschiebt sich auf die gewählte Länge." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The start stays put. The end moves to the chosen length." } }
+      }
+    },
+    "Nur auf diesem Mac" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Nur auf diesem Mac" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only on this Mac" } }
+      }
+    },
+    "%lld Sek." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "%lld Sek." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld sec." } }
+      }
+    },
+    "Auswahl auf %lld Sekunden setzen" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Auswahl auf %lld Sekunden setzen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Set selection to %lld seconds" } }
+      }
+    },
+    "von 30 Sek." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "von 30 Sek." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "of 30 sec." } }
+      }
+    },
+    "3. Vorschau & Export" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "3. Vorschau & Export" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "3. Preview & export" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

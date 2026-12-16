@@ -1,0 +1,523 @@
+name: RingtoneStudio
+
+options:
+  minimumXcodeGenVersion: 2.46.0
+  deploymentTarget:
+    macOS: "14.0"
+    iOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_APPINTENTS_METADATA_EXTRACTION: NO
+    OTHER_LDFLAGS: "$(inherited) -framework AppIntents"
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 1.0.0
+
+targets:
+  RingtoneStudioCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: RingtoneStudioCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.core
+        PRODUCT_NAME: RingtoneStudioCore
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+
+  RingtoneStudioAudio:
+    type: framework
+    platform: macOS
+    sources:
+      - path: RingtoneStudioAudio
+    dependencies:
+      - target: RingtoneStudioCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.audio
+        PRODUCT_NAME: RingtoneStudioAudio
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+
+  RingtoneStudioApp:
+    type: application
+    platform: macOS
+    sources:
+      - path: RingtoneStudioApp
+    dependencies:
+      - target: RingtoneStudioCore
+      - target: RingtoneStudioAudio
+    entitlements:
+      path: RingtoneStudioApp/Resources/RingtoneStudio.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.device.audio-input: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.bookmarks.app-scope: true
+    info:
+      path: RingtoneStudioApp/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Ringtone Studio
+        CFBundleName: Ringtone Studio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        LSMinimumSystemVersion: "14.0"
+        NSHighResolutionCapable: true
+        NSHumanReadableCopyright: Copyright © 2026 Voss Medien. All rights reserved.
+        NSMicrophoneUsageDescription: Ringtone Studio benötigt den Zugriff nur, wenn du ein Mikrofon oder Audioeingabegerät für eine Aufnahme auswählst.
+        NSScreenCaptureUsageDescription: Ringtone Studio benötigt den Zugriff nur, wenn du Systemaudio aufnehmen möchtest.
+        NSSupportsAutomaticTermination: false
+        NSSupportsSuddenTermination: false
+        NSSupportsSecureRestorableState: true
+        UTImportedTypeDeclarations: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio
+        PRODUCT_NAME: Ringtone Studio
+        PRODUCT_MODULE_NAME: RingtoneStudioApp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_APP_SANDBOX: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+      configs:
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+
+  RingtoneStudioCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: RingtoneStudioCoreTests
+    dependencies:
+      - target: RingtoneStudioCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.core-tests
+        CODE_SIGNING_ALLOWED: NO
+        GENERATE_INFOPLIST_FILE: YES
+
+  RingtoneStudioAudioTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: RingtoneStudioAudioTests
+      - path: Tests/Fixtures
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: RingtoneStudioCore
+      - target: RingtoneStudioAudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.audio-tests
+        CODE_SIGNING_ALLOWED: NO
+        GENERATE_INFOPLIST_FILE: YES
+
+  RingtoneStudioAppTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: RingtoneStudioAppTests
+    dependencies:
+      - target: RingtoneStudioApp
+      - target: RingtoneStudioCore
+      - target: RingtoneStudioAudio
+    hostApplication: RingtoneStudioApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.app-tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Ringtone Studio.app/Contents/MacOS/Ringtone Studio"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  RingtoneStudioUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: RingtoneStudioUITests
+    dependencies:
+      - target: RingtoneStudioApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ui-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: RingtoneStudioApp
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+
+  RingtoneStudioIOSCore:
+    type: framework
+    platform: iOS
+    sources:
+      - path: RingtoneStudioCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ios.core
+        PRODUCT_NAME: RingtoneStudioCore
+        PRODUCT_MODULE_NAME: RingtoneStudioCore
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  RingtoneStudioIOSAudio:
+    type: framework
+    platform: iOS
+    sources:
+      - path: RingtoneStudioAudio/Support/AppDirectories.swift
+      - path: RingtoneStudioAudio/Import/AudioFileImporter.swift
+      - path: RingtoneStudioAudio/Waveform/WaveformAnalyzer.swift
+      - path: RingtoneStudioAudio/Playback/SelectionPreviewPlayer.swift
+      - path: RingtoneStudioAudio/Export/PreciseAACExporter.swift
+      - path: RingtoneStudioAudio/Export/ExportVerifier.swift
+      - path: RingtoneStudioAudio/Recovery/ProjectRecoveryStore.swift
+      - path: RingtoneStudioAudio/Resources/PrivacyInfo.xcprivacy
+      - path: RingtoneStudioIOSCaptureShared
+      - path: RingtoneStudioIOSAudio
+    dependencies:
+      - target: RingtoneStudioIOSCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ios.audio
+        PRODUCT_NAME: RingtoneStudioAudio
+        PRODUCT_MODULE_NAME: RingtoneStudioAudio
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  RingtoneStudioBroadcastExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: RingtoneStudioIOSCaptureShared
+      - path: RingtoneStudioBroadcastExtension
+    entitlements:
+      path: RingtoneStudioBroadcastExtension/RingtoneStudioBroadcastExtension.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.de.vossmedien.ringtonestudio
+    info:
+      path: RingtoneStudioBroadcastExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Ringtone Studio Audio
+        CFBundleName: Ringtone Studio Audio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSMicrophoneUsageDescription: Ringtone Studio Audio verwendet das Mikrofon nur, wenn du es für diese Systemaufnahme sichtbar einschaltest.
+        NSExtension:
+          NSExtensionAttributes:
+            RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ios.broadcast
+        PRODUCT_NAME: RingtoneStudioBroadcastExtension
+        PRODUCT_MODULE_NAME: RingtoneStudioBroadcastExtension
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "$(DEVELOPMENT_TEAM)"
+
+  RingtoneStudioIOSApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: RingtoneStudioIOSApp
+      - path: Tests/Fixtures/e2e-sine-62s.wav
+        buildPhase: resources
+    dependencies:
+      - target: RingtoneStudioIOSCore
+      - target: RingtoneStudioIOSAudio
+      - target: RingtoneStudioBroadcastExtension
+        embed: true
+        codeSign: true
+    entitlements:
+      path: RingtoneStudioIOSApp/Resources/RingtoneStudioIOS.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.de.vossmedien.ringtonestudio
+    info:
+      path: RingtoneStudioIOSApp/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Ringtone Studio
+        CFBundleName: Ringtone Studio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.music
+        LSSupportsOpeningDocumentsInPlace: true
+        NSHumanReadableCopyright: Copyright © 2026 Voss Medien. All rights reserved.
+        NSMicrophoneUsageDescription: Ringtone Studio verwendet das Mikrofon nur, wenn du ausdrücklich „Mikrofon“ oder „Beides“ auswählst und es im iOS-Systemdialog einschaltest.
+        NSScreenCaptureUsageDescription: Ringtone Studio benötigt die von dir gestartete iOS-Systemaufnahme, um ausgewähltes Geräte- und optionales Mikrofon-Audio lokal zu übernehmen.
+        UIApplicationSupportsIndirectInputEvents: true
+        UIFileSharingEnabled: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ios
+        PRODUCT_NAME: Ringtone Studio
+        PRODUCT_MODULE_NAME: RingtoneStudioIOSApp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "$(DEVELOPMENT_TEAM)"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+
+  RingtoneStudioIOSCoreTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: RingtoneStudioCoreTests
+    dependencies:
+      - target: RingtoneStudioIOSCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ios.core-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  RingtoneStudioIOSAudioTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: RingtoneStudioIOSAudioTests
+      - path: Tests/Fixtures
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: RingtoneStudioIOSCore
+      - target: RingtoneStudioIOSAudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ios.audio-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  RingtoneStudioIOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: RingtoneStudioIOSUITests
+    dependencies:
+      - target: RingtoneStudioIOSApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vossmedien.ringtonestudio.ios.ui-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: RingtoneStudioIOSApp
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+schemes:
+  RingtoneStudio-iOS:
+    build:
+      targets:
+        RingtoneStudioIOSApp: all
+        RingtoneStudioIOSCoreTests: [test]
+        RingtoneStudioIOSAudioTests: [test]
+        RingtoneStudioIOSUITests: [test]
+    run:
+      config: Debug
+      environmentVariables:
+        OS_ACTIVITY_MODE: disable
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: RingtoneStudioIOSCoreTests
+          parallelizable: true
+          randomExecutionOrder: true
+        - name: RingtoneStudioIOSAudioTests
+          parallelizable: true
+          randomExecutionOrder: true
+        - name: RingtoneStudioIOSUITests
+          parallelizable: false
+          randomExecutionOrder: false
+    archive:
+      config: Release
+
+  RingtoneStudio-iOS-Unit:
+    build:
+      targets:
+        RingtoneStudioIOSApp: [build]
+        RingtoneStudioIOSCoreTests: [test]
+        RingtoneStudioIOSAudioTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: RingtoneStudioIOSCoreTests
+          parallelizable: true
+          randomExecutionOrder: true
+        - name: RingtoneStudioIOSAudioTests
+          parallelizable: true
+          randomExecutionOrder: true
+
+  RingtoneStudio:
+    build:
+      targets:
+        RingtoneStudioApp: all
+        RingtoneStudioCoreTests: [test]
+        RingtoneStudioAudioTests: [test]
+        RingtoneStudioAppTests: [test]
+        RingtoneStudioUITests: [test]
+    run:
+      config: Debug
+      environmentVariables:
+        OS_ACTIVITY_MODE: disable
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: RingtoneStudioCoreTests
+          parallelizable: true
+          randomExecutionOrder: true
+        - name: RingtoneStudioAudioTests
+          parallelizable: true
+          randomExecutionOrder: true
+          skippedTests:
+            - PerformanceTests
+        - name: RingtoneStudioAppTests
+          parallelizable: false
+          randomExecutionOrder: false
+        - name: RingtoneStudioUITests
+          parallelizable: false
+          randomExecutionOrder: false
+    archive:
+      config: Release
+
+  RingtoneStudio-Unit:
+    build:
+      targets:
+        RingtoneStudioApp: [test]
+        RingtoneStudioCoreTests: [test]
+        RingtoneStudioAudioTests: [test]
+        RingtoneStudioAppTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: RingtoneStudioCoreTests
+          parallelizable: true
+          randomExecutionOrder: true
+        - name: RingtoneStudioAudioTests
+          parallelizable: true
+          randomExecutionOrder: true
+          skippedTests:
+            - PerformanceTests
+        - name: RingtoneStudioAppTests
+          parallelizable: false
+          randomExecutionOrder: false
+
+  RingtoneStudio-Performance:
+    build:
+      targets:
+        RingtoneStudioAudioTests: [test]
+    test:
+      config: Release
+      gatherCoverageData: false
+      environmentVariables:
+        RINGTONE_STUDIO_PERF_REPETITIONS: "$(RINGTONE_STUDIO_PERF_REPETITIONS)"
+        RINGTONE_STUDIO_COARSE_BUDGET_SECONDS: "$(RINGTONE_STUDIO_COARSE_BUDGET_SECONDS)"
+        RINGTONE_STUDIO_FULL_BUDGET_SECONDS: "$(RINGTONE_STUDIO_FULL_BUDGET_SECONDS)"
+        RINGTONE_STUDIO_CACHE_BUDGET_SECONDS: "$(RINGTONE_STUDIO_CACHE_BUDGET_SECONDS)"
+        RINGTONE_STUDIO_RSS_BUDGET_MIB: "$(RINGTONE_STUDIO_RSS_BUDGET_MIB)"
+        RINGTONE_STUDIO_HARDWARE: "$(RINGTONE_STUDIO_HARDWARE)"
+        RINGTONE_STUDIO_OS: "$(RINGTONE_STUDIO_OS)"
+        RINGTONE_STUDIO_XCODE: "$(RINGTONE_STUDIO_XCODE)"
+      targets:
+        - name: RingtoneStudioAudioTests
+          parallelizable: false
+          randomExecutionOrder: false
+          selectedTests:
+            - PerformanceTests
+
+  RingtoneStudio-UI:
+    build:
+      targets:
+        RingtoneStudioApp: [test]
+        RingtoneStudioUITests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - name: RingtoneStudioUITests
+          parallelizable: false
+          randomExecutionOrder: false
+
+  RingtoneStudio-ThreadSanitizer:
+    build:
+      targets:
+        RingtoneStudioApp: [test]
+        RingtoneStudioCoreTests: [test]
+        RingtoneStudioAudioTests: [test]
+        RingtoneStudioAppTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: false
+      enableThreadSanitizer: true
+      targets:
+        - name: RingtoneStudioCoreTests
+          parallelizable: false
+          randomExecutionOrder: false
+        - name: RingtoneStudioAudioTests
+          parallelizable: false
+          randomExecutionOrder: false
+          skippedTests:
+            - PerformanceTests
+        - name: RingtoneStudioAppTests
+          parallelizable: false
+          randomExecutionOrder: false
+
+  RingtoneStudio-Hardware:
+    build:
+      targets:
+        RingtoneStudioApp: all
+    run:
+      config: Debug
+
+  RingtoneStudio-Release:
+    build:
+      targets:
+        RingtoneStudioApp: all
+    run:
+      config: Release
+    analyze:
+      config: Release
+    archive:
+      config: Release
