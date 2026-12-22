@@ -54,6 +54,9 @@ struct RingtoneStudioCommands: Commands {
     }
 
     CommandMenu("Export") {
+      Button("Aufs iPhone …") { model.sendToIPhone() }
+        .keyboardShortcut("i", modifiers: [.command, .shift])
+        .disabled(!model.canExport || model.isSendingToIPhone)
       Button("Als Klingelton sichern …") {
         Task {
           guard

@@ -14,10 +14,10 @@ enum SavePanelBridge {
       panel.message = "Speichert eine .m4r-Datei für Archiv-, Finder- oder andere Dateipfade."
       panel.prompt = "Exportieren"
     } else {
-      panel.title = "Für iPhone vorbereiten"
+      panel.title = "Für iPhone speichern"
       panel.message =
-        "Speichert die fertige Audiodatei für AirDrop. Auf dem iPhone wird sie anschließend in GarageBand als Klingelton exportiert."
-      panel.prompt = "Vorbereiten"
+        "Speichert den Ton als .m4a. Auf dem iPhone legst du ihn über „Teilen“ als Klingelton fest."
+      panel.prompt = "Speichern"
     }
     panel.nameFieldStringValue = "\(suggestedName).\(fileType.rawValue)"
     panel.canCreateDirectories = true

@@ -20,6 +20,15 @@ enum UITestEnvironmentFlags {
     #endif
   }
 
+  /// UI-Tests dürfen kein echtes AirDrop-Fenster öffnen.
+  static var simulatesAirDrop: Bool {
+    #if DEBUG
+      arguments.contains("--ui-testing")
+    #else
+      false
+    #endif
+  }
+
   static var largeText: Bool {
     #if DEBUG
       arguments.contains("--ui-testing-large-text")

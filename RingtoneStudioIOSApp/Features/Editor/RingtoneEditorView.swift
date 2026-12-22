@@ -354,7 +354,7 @@ private struct ExportControlsView: View {
       } else {
         HStack(spacing: 10) {
           Button {
-            model.export(.ringtone)
+            model.export(.garageBand)
           } label: {
             Label("Klingelton erstellen", systemImage: "bell.badge")
               .font(.headline)
@@ -367,8 +367,8 @@ private struct ExportControlsView: View {
           .accessibilityIdentifier("ios.export.ringtone")
 
           Menu {
-            Button("M4A für Files oder GarageBand") { model.export(.garageBand) }
-            Button("M4R-Klingeltondatei") { model.export(.ringtone) }
+            Button("Audiodatei (.m4a)") { model.export(.garageBand) }
+            Button("Klingeltondatei (.m4r)") { model.export(.ringtone) }
           } label: {
             Image(systemName: "ellipsis")
               .frame(width: 44, height: 44)
@@ -414,13 +414,13 @@ private struct ExportControlsView: View {
       }
 
       Text(
-        "Öffne das Teilen-Menü. Falls iOS „Als Klingelton verwenden“ anbietet, kannst du ihn direkt registrieren; sonst sichere die Datei in Files oder öffne sie in GarageBand."
+        "Tippe auf „Teilen“ und dann auf „Als Klingelton verwenden“. Steht es nicht in der Liste, tippe auf „Mehr“."
       )
       .font(.footnote)
       .foregroundStyle(.secondary)
 
       ShareLink(item: exported.verification.url) {
-        Label("Teilen und verwenden", systemImage: "square.and.arrow.up")
+        Label("Teilen", systemImage: "square.and.arrow.up")
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)

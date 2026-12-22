@@ -41,6 +41,8 @@ final class EditorViewModel {
   var isExporting = false
   var lastExport: ExportVerification?
   var lastExportIsStale = false
+  var showsIPhoneGuide = false
+  var isSendingToIPhone = false
   var alert: EditorAlert?
   var pendingReplacementURL: URL?
   var showsImporter = false
@@ -71,6 +73,9 @@ final class EditorViewModel {
   @ObservationIgnored let exporter: any AudioExporting
   @ObservationIgnored let recovery: any ProjectRecovering
   @ObservationIgnored let recordingsDirectory: URL
+  /// Fertige Töne für AirDrop. Es liegt immer nur der letzte dort.
+  @ObservationIgnored let iPhoneDirectory: URL
+  @ObservationIgnored let airDrop: @MainActor (URL) async -> AirDropBridge.Outcome
   @ObservationIgnored var analysisTask: Task<Void, Never>?
   @ObservationIgnored var deviceTask: Task<Void, Never>?
   @ObservationIgnored var progressTask: Task<Void, Never>?
@@ -103,7 +108,8 @@ final class EditorViewModel {
     previewPlayer: any AudioPreviewing,
     exporter: any AudioExporting,
     recovery: any ProjectRecovering,
-    recordingsDirectory: URL
+    recordingsDirectory: URL,
+    airDrop: @escaping @MainActor (URL) async -> AirDropBridge.Outcome = { await AirDropBridge.send($0) }
   ) {
     self.importer = importer
     self.waveformAnalyzer = waveformAnalyzer
@@ -114,6 +120,9 @@ final class EditorViewModel {
     self.exporter = exporter
     self.recovery = recovery
     self.recordingsDirectory = recordingsDirectory
+    iPhoneDirectory = recordingsDirectory.deletingLastPathComponent()
+      .appendingPathComponent("iPhone", isDirectory: true)
+    self.airDrop = airDrop
   }
 
   deinit {

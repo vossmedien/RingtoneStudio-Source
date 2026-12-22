@@ -313,6 +313,66 @@ final class EditorViewModelStateTests: XCTestCase {
     XCTAssertTrue(model.dirtyState.isDirty)
   }
 
+  func testSendingToIPhoneSkipsSavePanelAndPersistsOnlyAfterConfirmation() async throws {
+    let root = FileManager.default.temporaryDirectory
+      .appendingPathComponent("iphone-handoff-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    var outcomes: [AirDropBridge.Outcome] = [.failed, .closed]
+    var sent: [URL] = []
+    let model = makeModel(
+      exporter: WritingExporter(),
+      recordingsDirectory: root.appendingPathComponent("Recordings", isDirectory: true),
+      airDrop: { url in
+        sent.append(url)
+        return outcomes.removeFirst()
+      }
+    )
+    let document = makeDocument(id: UUID(), name: "Marimba am See")
+    model.document = document
+    model.selection = try TimeSelection(start: 0, end: 10, sourceDuration: document.duration)
+    model.dirtyState.markChanged()
+
+    model.sendToIPhone()
+    try await waitUntil { sent.count == 1 && !model.isSendingToIPhone }
+    XCTAssertEqual(sent.first?.pathExtension, "m4a")
+    XCTAssertEqual(
+      sent.first?.deletingLastPathComponent().standardizedFileURL, model.iPhoneDirectory.standardizedFileURL)
+    XCTAssertTrue(model.dirtyState.isDirty, "AirDrop allein darf das Projekt nicht als gesichert zählen")
+    XCTAssertFalse(model.showsIPhoneGuide)
+
+    model.sendToIPhone()
+    try await waitUntil { model.showsIPhoneGuide }
+    XCTAssertEqual(sent.count, 2)
+    XCTAssertEqual(sent[0], sent[1])
+    XCTAssertTrue(model.dirtyState.isDirty, "macOS meldet auch einen Abbruch als geteilt")
+
+    model.confirmIPhoneTransfer()
+    XCTAssertFalse(model.showsIPhoneGuide)
+    XCTAssertFalse(model.dirtyState.isDirty)
+    XCTAssertNil(model.alert)
+  }
+
+  func testUnavailableAirDropExplainsWhatToDo() async throws {
+    let root = FileManager.default.temporaryDirectory
+      .appendingPathComponent("iphone-handoff-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let model = makeModel(
+      exporter: WritingExporter(),
+      recordingsDirectory: root.appendingPathComponent("Recordings", isDirectory: true),
+      airDrop: { _ in .unavailable }
+    )
+    let document = makeDocument(id: UUID(), name: "Ton")
+    model.document = document
+    model.selection = try TimeSelection(start: 0, end: 5, sourceDuration: document.duration)
+    model.dirtyState.markChanged()
+
+    model.sendToIPhone()
+    try await waitUntil { model.alert != nil }
+    XCTAssertEqual(model.alert?.title, "AirDrop ist gerade nicht verfügbar")
+    XCTAssertTrue(model.dirtyState.isDirty)
+    XCTAssertFalse(model.showsIPhoneGuide)
+  }
+
   func testFadeChangeInvalidatesCurrentExportAndMarksProjectDirty() async throws {
     let model = makeModel()
     let document = makeDocument(id: UUID(), name: "Fade Revision")
@@ -723,7 +783,9 @@ final class EditorViewModelStateTests: XCTestCase {
     captureFactory: any AudioCaptureSessionCreating = EmptyCaptureFactory(),
     permissions: any PermissionProviding = GrantedPermissions(),
     exporter: any AudioExporting = ImmediateExporter(),
-    recovery: any ProjectRecovering = RecoveryStub()
+    recovery: any ProjectRecovering = RecoveryStub(),
+    recordingsDirectory: URL = URL(fileURLWithPath: "/tmp", isDirectory: true),
+    airDrop: @escaping @MainActor (URL) async -> AirDropBridge.Outcome = { _ in .failed }
   ) -> EditorViewModel {
     EditorViewModel(
       importer: importer,
@@ -734,7 +796,8 @@ final class EditorViewModelStateTests: XCTestCase {
       previewPlayer: PreviewStub(),
       exporter: exporter,
       recovery: recovery,
-      recordingsDirectory: URL(fileURLWithPath: "/tmp", isDirectory: true)
+      recordingsDirectory: recordingsDirectory,
+      airDrop: airDrop
     )
   }
 
@@ -1012,6 +1075,19 @@ private struct ImmediateExporter: AudioExporting {
     configuration: ExportConfiguration
   ) async throws -> ExportVerification {
     makeVerification(
+      url: destinationURL, configuration: configuration, duration: selection.duration)
+  }
+}
+
+private struct WritingExporter: AudioExporting {
+  func export(
+    sourceURL: URL,
+    destinationURL: URL,
+    selection: TimeSelection,
+    configuration: ExportConfiguration
+  ) async throws -> ExportVerification {
+    try Data("ton".utf8).write(to: destinationURL, options: .atomic)
+    return makeVerification(
       url: destinationURL, configuration: configuration, duration: selection.duration)
   }
 }

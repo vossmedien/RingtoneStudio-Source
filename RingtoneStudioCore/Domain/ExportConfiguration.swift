@@ -7,7 +7,7 @@ public enum ExportFileType: String, CaseIterable, Codable, Sendable {
   public var title: String {
     switch self {
     case .ringtone: "Klingelton (.m4r)"
-    case .garageBand: "GarageBand (.m4a)"
+    case .garageBand: "iPhone (.m4a)"
     }
   }
 }

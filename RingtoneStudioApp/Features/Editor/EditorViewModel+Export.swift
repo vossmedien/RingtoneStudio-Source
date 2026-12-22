@@ -4,7 +4,12 @@ import RingtoneStudioCore
 
 extension EditorViewModel {
   @discardableResult
-  func export(to destination: URL, as fileType: ExportFileType) -> Bool {
+  func export(
+    to destination: URL,
+    as fileType: ExportFileType,
+    countsAsSaved: Bool = true,
+    onSuccess: (@MainActor (ExportVerification) -> Void)? = nil
+  ) -> Bool {
     guard requireAvailability(for: .export) else { return false }
     guard let document, let selection, let revision = currentProjectRevision else { return false }
     let exportID = UUID()
@@ -45,6 +50,14 @@ extension EditorViewModel {
         lastExport = verification
         lastExportIsStale = false
         lastExportRevision = revision
+        // Die Übergabe ans iPhone liegt nur im App-Container. Gesichert ist das
+        // Projekt erst, wenn der Ton auf dem iPhone angekommen ist.
+        guard countsAsSaved else {
+          finishExport(exportID)
+          abandonPendingActionAfterExportIfNeeded(shouldContinuePendingAction)
+          onSuccess?(verification)
+          return
+        }
         recoverySaveTask?.cancel()
         recoverySaveTask = nil
         do {
@@ -71,6 +84,7 @@ extension EditorViewModel {
         } else {
           continuesPendingActionAfterExport = false
         }
+        onSuccess?(verification)
       } catch is CancellationError {
         finishExport(exportID)
         abandonPendingActionAfterExportIfNeeded(shouldContinuePendingAction)
@@ -83,6 +97,69 @@ extension EditorViewModel {
       }
     }
     return true
+  }
+
+  /// Ein Klick: schneiden, prüfen und AirDrop öffnen. Kein Speicherdialog.
+  func sendToIPhone() {
+    guard !isSendingToIPhone else { return }
+    if isLastExportCurrent, let url = lastExport?.url,
+      url.pathExtension.lowercased() == ExportFileType.garageBand.rawValue,
+      FileManager.default.fileExists(atPath: url.path)
+    {
+      openAirDrop(for: url)
+      return
+    }
+    guard !isExporting else { return }
+    let name = suggestedExportName.trimmingCharacters(in: .whitespacesAndNewlines)
+    let destination =
+      iPhoneDirectory
+      .appendingPathComponent(name.isEmpty ? "Klingelton" : name, isDirectory: false)
+      .appendingPathExtension(ExportFileType.garageBand.rawValue)
+    do {
+      let files = FileManager.default
+      if files.fileExists(atPath: iPhoneDirectory.path) {
+        try files.removeItem(at: iPhoneDirectory)
+      }
+      try files.createDirectory(at: iPhoneDirectory, withIntermediateDirectories: true)
+    } catch {
+      report(error, title: "Klingelton konnte nicht vorbereitet werden")
+      return
+    }
+    export(to: destination, as: .garageBand, countsAsSaved: false) { [weak self] verification in
+      self?.openAirDrop(for: verification.url)
+    }
+  }
+
+  /// „Fertig“ in der Anleitung: Der Ton ist auf dem iPhone, das Projekt ist erledigt.
+  func confirmIPhoneTransfer() {
+    showsIPhoneGuide = false
+    guard isLastExportCurrent, dirtyState.isDirty else { return }
+    recoverySaveTask?.cancel()
+    recoverySaveTask = nil
+    dirtyState.markPersisted()
+    let recovery = recovery
+    Task { try? await recovery.clear() }
+  }
+
+  private func openAirDrop(for url: URL) {
+    isSendingToIPhone = true
+    Task { [weak self] in
+      guard let self else { return }
+      let outcome = await airDrop(url)
+      isSendingToIPhone = false
+      switch outcome {
+      case .closed:
+        showsIPhoneGuide = true
+      case .failed:
+        break
+      case .unavailable:
+        alert = EditorAlert(
+          title: "AirDrop ist gerade nicht verfügbar",
+          message:
+            "Schalte auf dem Mac WLAN und Bluetooth ein und versuche es noch einmal. Über „Datei exportieren“ kannst du den Ton auch speichern und anders aufs iPhone schicken."
+        )
+      }
+    }
   }
 
   @discardableResult

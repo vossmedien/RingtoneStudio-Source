@@ -136,27 +136,19 @@ final class RingtoneStudioUITests: XCTestCase {
       "The permanent three-step route stays hidden until an iPhone export succeeds"
     )
 
-    let destination = FileManager.default.temporaryDirectory
-      .appendingPathComponent(
-        ["RingtoneStudio-iPhone-UITest", UUID().uuidString].joined(separator: "-") + ".m4a"
-      )
-    defer { try? FileManager.default.removeItem(at: destination) }
-    exportForIPhone(to: destination)
+    let send = app.buttons["export.iphone"]
+    XCTAssertTrue(send.isHittable)
+    send.click()
 
-    XCTAssertTrue(app.groups["export.result"].waitForExistence(timeout: 15))
-    XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
     XCTAssertTrue(
-      app.descendants(matching: .any)["export.iphone-sheet"].waitForExistence(timeout: 3)
+      app.descendants(matching: .any)["export.iphone-sheet"].waitForExistence(timeout: 15)
     )
-    XCTAssertTrue(app.descendants(matching: .any)["export.iphone-guide"].exists)
-    XCTAssertTrue(app.staticTexts["So wird daraus ein Klingelton"].exists)
-    XCTAssertTrue(
-      app.descendants(matching: .any)["export.iphone.step.garageband"].exists
-    )
-    XCTAssertTrue(
-      app.descendants(matching: .any)["export.iphone.step.ringtone"].exists
-    )
-    XCTAssertTrue(app.buttons["export.share"].isHittable)
+    XCTAssertFalse(app.sheets["save-panel"].exists, "Der Weg aufs iPhone fragt nicht nach einem Speicherort")
+    for step in ["files", "share", "ringtone"] {
+      XCTAssertTrue(app.descendants(matching: .any)["export.iphone.step.\(step)"].exists)
+    }
+    XCTAssertTrue(app.buttons["export.iphone.resend"].isHittable)
+    XCTAssertTrue(app.buttons["export.iphone.done"].isHittable)
 
     let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
     screenshot.name = "13-iphone-handoff-real-export"
@@ -574,13 +566,6 @@ final class RingtoneStudioUITests: XCTestCase {
     let ringtone = app.menuItems["Klingeltondatei (.m4r)"]
     XCTAssertTrue(ringtone.waitForExistence(timeout: 3))
     ringtone.click()
-    completeSavePanel(destination: destination)
-  }
-
-  private func exportForIPhone(to destination: URL) {
-    let prepare = app.buttons["export.iphone"]
-    XCTAssertTrue(prepare.isHittable)
-    prepare.click()
     completeSavePanel(destination: destination)
   }
 

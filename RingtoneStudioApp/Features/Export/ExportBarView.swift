@@ -10,7 +10,6 @@ struct ExportBarView: View {
   @Bindable var model: EditorViewModel
   var layout: ExportBarLayout = .adaptive
   var showsIdleDetails = true
-  @State private var showsIPhoneHandoff = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -45,8 +44,7 @@ struct ExportBarView: View {
         ExportResultView(
           model: model,
           export: export,
-          compact: layout == .inspector,
-          showIPhoneHandoff: { showsIPhoneHandoff = true }
+          compact: layout == .inspector
         )
       } else if model.lastExportIsStale {
         Label("Die Auswahl wurde geändert – für einen aktuellen Export erneut vorbereiten.", systemImage: "arrow.clockwise")
@@ -60,15 +58,15 @@ struct ExportBarView: View {
           .accessibilityIdentifier("export.readiness")
       }
     }
-    .onChange(of: model.lastExport?.url, initial: false) { _, url in
-      showsIPhoneHandoff = url?.pathExtension.lowercased() == "m4a"
-    }
-    .sheet(isPresented: $showsIPhoneHandoff) {
-      if let export = model.lastExport,
-        export.url.pathExtension.lowercased() == "m4a"
-      {
-        IPhoneHandoffSheet(url: export.url)
-      }
+    .sheet(isPresented: $model.showsIPhoneGuide) {
+      IPhoneGuideSheet(
+        fileName: model.lastExport?.url.lastPathComponent,
+        sendAgain: {
+          model.showsIPhoneGuide = false
+          model.sendToIPhone()
+        },
+        done: { model.confirmIPhoneTransfer() }
+      )
     }
   }
 
@@ -107,24 +105,22 @@ struct ExportBarView: View {
 
   private var primaryExportButton: some View {
     Button {
-      chooseDestination(.garageBand)
+      model.sendToIPhone()
     } label: {
-      Label("Für iPhone vorbereiten", systemImage: "iphone")
+      Label("Aufs iPhone", systemImage: "iphone")
         .frame(maxWidth: layout == .inspector ? .infinity : nil)
     }
     .buttonStyle(.borderedProminent)
     .tint(RingtoneStudioPalette.coral)
-    .disabled(!model.canExport)
-    .help(
-      "Erstellt die fertige Audiodatei für AirDrop und zeigt danach die GarageBand-Schritte."
-    )
+    .disabled(!model.canExport || model.isSendingToIPhone)
+    .help("Schneidet den Klingelton und öffnet AirDrop. Danach siehst du, was am iPhone zu tun ist. (⇧⌘I)")
     .accessibilityIdentifier("export.iphone")
   }
 
   private var secondaryExportMenu: some View {
     Menu("Datei exportieren", systemImage: "square.and.arrow.down") {
       Button("Klingeltondatei (.m4r)") { chooseDestination(.ringtone) }
-      Button("iPhone über GarageBand (.m4a)") { chooseDestination(.garageBand) }
+      Button("Audiodatei fürs iPhone (.m4a)") { chooseDestination(.garageBand) }
     }
     .menuStyle(.button)
     .buttonStyle(.bordered)
@@ -174,7 +170,6 @@ private struct ExportResultView: View {
   @Bindable var model: EditorViewModel
   let export: ExportVerification
   let compact: Bool
-  let showIPhoneHandoff: () -> Void
 
   private var isIPhoneHandoff: Bool {
     export.url.pathExtension.lowercased() == "m4a"
@@ -208,7 +203,7 @@ private struct ExportResultView: View {
         .foregroundStyle(.green)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(isIPhoneHandoff ? "Für dein iPhone vorbereitet" : "Klingeltondatei gespeichert")
+        Text(isIPhoneHandoff ? "Bereit fürs iPhone" : "Klingeltondatei gespeichert")
           .font(.headline)
         Text(
           "\(export.url.lastPathComponent) · \(export.formatDescription) · \(export.bitRate / 1_000) kbit/s · \(TimeText.format(export.duration, fractions: true))"
@@ -225,10 +220,11 @@ private struct ExportResultView: View {
       Button("Im Finder zeigen") { model.revealLastExport() }
         .accessibilityIdentifier("export.reveal")
       if isIPhoneHandoff {
-        Button(action: showIPhoneHandoff) {
-          Label("Nächste Schritte", systemImage: "arrow.right.circle.fill")
+        Button {
+          model.showsIPhoneGuide = true
+        } label: {
+          Label("Anleitung", systemImage: "questionmark.circle")
         }
-        .buttonStyle(.borderedProminent)
         .accessibilityIdentifier("export.iphone.show-guide")
       } else {
         ShareLink(item: export.url) {
@@ -240,167 +236,120 @@ private struct ExportResultView: View {
   }
 }
 
-private struct IPhoneHandoffSheet: View {
+/// Was nach AirDrop auf dem iPhone zu tun ist. Seit iOS 26 geht das ohne GarageBand.
+private struct IPhoneGuideSheet: View {
   @Environment(\.dismiss) private var dismiss
-  let url: URL
+  let fileName: String?
+  let sendAgain: () -> Void
+  let done: () -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      HStack(alignment: .top, spacing: 14) {
-        Image(systemName: "iphone")
-          .font(.system(size: 28, weight: .semibold))
-          .foregroundStyle(.tint)
-          .frame(width: 48, height: 48)
-          .background(Color.accentColor.opacity(0.12), in: Circle())
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 3) {
-          Text("Fast fertig – jetzt aufs iPhone")
-            .font(.title2)
-            .fontWeight(.semibold)
-          Text(url.lastPathComponent)
-            .font(.caption)
+    VStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: 3) {
+        Text("Jetzt noch kurz am iPhone")
+          .font(.title2)
+          .fontWeight(.semibold)
+          .accessibilityAddTraits(.isHeader)
+        if let fileName {
+          Text(fileName)
+            .font(.callout)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         }
-        Spacer()
-        Button("Schließen", systemImage: "xmark") { dismiss() }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
-          .help("Anleitung schließen")
-          .keyboardShortcut(.cancelAction)
       }
 
-      IPhoneHandoffGuide(url: url)
+      HStack(alignment: .top, spacing: 10) {
+        IPhoneGuideStep(
+          number: 1,
+          symbol: "folder",
+          title: "In „Dateien“ öffnen",
+          detail: "Der Ton liegt dort meist unter „Downloads“."
+        )
+        .accessibilityIdentifier("export.iphone.step.files")
+        IPhoneGuideStep(
+          number: 2,
+          symbol: "square.and.arrow.up",
+          title: "„Teilen“ antippen",
+          detail: "Das Quadrat mit dem Pfeil nach oben."
+        )
+        .accessibilityIdentifier("export.iphone.step.share")
+        IPhoneGuideStep(
+          number: 3,
+          symbol: "bell.badge",
+          title: "„Als Klingelton verwenden“",
+          detail: "Steht es nicht in der Liste, tippe auf „Mehr“."
+        )
+        .accessibilityIdentifier("export.iphone.step.ringtone")
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("export.iphone-guide")
 
-      Label(
-        "AirDrop überträgt den fertigen Ton. Als Klingelton installiert wird er erst in GarageBand.",
-        systemImage: "info.circle"
-      )
+      Text("Danach wählst du, ob er für alle Anrufe oder nur für einen Kontakt klingelt.")
+        .font(.callout)
+        .foregroundStyle(.secondary)
+
+      DisclosureGroup("iPhone mit iOS 18 oder älter?") {
+        Text(
+          "Öffne den Ton auf dem iPhone in GarageBand. Halte das Projekt gedrückt, tippe auf „Teilen“ und dann auf „Klingelton“."
+        )
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 6)
+      }
       .font(.callout)
-      .foregroundStyle(.secondary)
+      .accessibilityIdentifier("export.iphone.older")
 
       HStack {
-        Spacer()
-        Button("Später") { dismiss() }
-        ShareLink(item: url) {
-          Label("Jetzt per AirDrop senden", systemImage: "square.and.arrow.up")
+        Button(action: sendAgain) {
+          Label("Noch mal senden", systemImage: "arrow.clockwise")
         }
-        .buttonStyle(.borderedProminent)
-        .accessibilityIdentifier("export.share")
+        .accessibilityIdentifier("export.iphone.resend")
+        Spacer()
+        Button("Fertig", action: done)
+          .buttonStyle(.borderedProminent)
+          .tint(RingtoneStudioPalette.coral)
+          .keyboardShortcut(.defaultAction)
+          .accessibilityIdentifier("export.iphone.done")
       }
     }
-    .padding(22)
-    .frame(width: 700)
+    .padding(24)
+    .frame(width: 640)
+    .onExitCommand { dismiss() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("export.iphone-sheet")
   }
 }
 
-private struct IPhoneHandoffGuide: View {
-  let url: URL
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .firstTextBaseline) {
-        Label("So wird daraus ein Klingelton", systemImage: "iphone")
-          .font(.headline)
-        Spacer()
-        Text("Noch 3 Schritte")
-          .font(.caption)
-          .fontWeight(.semibold)
-          .foregroundStyle(.tint)
-      }
-
-      Text(
-        "Die .m4a ist die Übergabedatei: Sie enthält deinen fertigen Schnitt. GarageBand registriert ihn anschließend als Klingelton auf dem iPhone."
-      )
-      .font(.callout)
-      .foregroundStyle(.secondary)
-      .fixedSize(horizontal: false, vertical: true)
-
-      HStack(spacing: 8) {
-        IPhoneHandoffStep(
-          number: 1,
-          title: "Per AirDrop senden",
-          detail: "Dein iPhone auswählen",
-          isAction: true
-        )
-        .accessibilityIdentifier("export.iphone.step.airdrop")
-
-        Image(systemName: "chevron.right")
-          .foregroundStyle(.tertiary)
-          .accessibilityHidden(true)
-
-        IPhoneHandoffStep(
-          number: 2,
-          title: "In GarageBand öffnen",
-          detail: "Auf dem iPhone",
-          isAction: false
-        )
-        .accessibilityIdentifier("export.iphone.step.garageband")
-
-        Image(systemName: "chevron.right")
-          .foregroundStyle(.tertiary)
-          .accessibilityHidden(true)
-
-        IPhoneHandoffStep(
-          number: 3,
-          title: "Als Klingelton exportieren",
-          detail: "Teilen → Klingelton",
-          isAction: false
-        )
-        .accessibilityIdentifier("export.iphone.step.ringtone")
-      }
-    }
-    .padding(12)
-    .background(
-      Color.accentColor.opacity(0.07),
-      in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-    )
-    .overlay {
-      RoundedRectangle(cornerRadius: 12, style: .continuous)
-        .stroke(Color.accentColor.opacity(0.22))
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("export.iphone-guide")
-  }
-}
-
-private struct IPhoneHandoffStep: View {
+private struct IPhoneGuideStep: View {
   let number: Int
+  let symbol: String
   let title: String
   let detail: String
-  let isAction: Bool
 
   var body: some View {
-    HStack(alignment: .top, spacing: 8) {
-      Text("\(number)")
-        .font(.caption)
-        .fontWeight(.bold)
-        .foregroundStyle(isAction ? Color.white : Color.accentColor)
-        .frame(width: 22, height: 22)
-        .background(isAction ? Color.accentColor : Color.accentColor.opacity(0.14), in: Circle())
-      VStack(alignment: .leading, spacing: 2) {
-        Text(title)
-          .fontWeight(.semibold)
-          .foregroundStyle(.primary)
-        Text(detail)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
-      Spacer(minLength: 0)
+    VStack(alignment: .leading, spacing: 8) {
+      Image(systemName: symbol)
+        .font(.system(size: 26, weight: .medium))
+        .foregroundStyle(RingtoneStudioPalette.coral)
+        .frame(height: 34)
+        .accessibilityHidden(true)
+      Text("\(number). \(title)")
+        .font(.headline)
+        .fixedSize(horizontal: false, vertical: true)
+      Text(detail)
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .padding(9)
-    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+    .padding(14)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(
-      isAction ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.045),
-      in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+      Color.primary.opacity(0.05),
+      in: RoundedRectangle(cornerRadius: 12, style: .continuous)
     )
-    .overlay {
-      RoundedRectangle(cornerRadius: 9, style: .continuous)
-        .stroke(isAction ? Color.accentColor.opacity(0.4) : Color.primary.opacity(0.08))
-    }
-    .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
     .accessibilityElement(children: .combine)
     .accessibilityLabel("Schritt \(number): \(title). \(detail)")
   }
